@@ -13,10 +13,22 @@ terminal). Pure logic + unit tests run anywhere; live trading needs Windows.
 2. `pip install -r requirements.txt`
 3. `copy .env.sample .env` and fill in your demo credentials + tunables.
 
-## Run
+## Run — two ways
+
+### A) Web dashboard (recommended — enter everything in the browser)
+```
+python server.py
+```
+Open **http://127.0.0.1:5000**. Fill the MT5 connection + strategy config right
+in the page, click **Connect**, then **Start**. Watch live price/grid levels,
+floating P/L, per-loop profit-vs-loss breakdown, positions, and the event log.
+No `.env` needed — all fields are entered in the UI.
+
+### B) Headless CLI (uses .env)
 ```
 python bot.py
 ```
+Reads config from `.env` and runs without a UI.
 
 ## Config (.env)
 - `GRID_STEP` — raw price distance between grid levels (e.g. `0.2` means levels
@@ -29,6 +41,10 @@ python bot.py
 - `MAX_DRAWDOWN_USD`, `MAX_GRID_PAIRS` — optional safety (0 = off).
 - `ENFORCE_DEMO=true` — refuses to run on a live account.
 - `POLL_SECONDS`, `MAGIC`, `DEVIATION` — runtime knobs.
+
+## Offline visual (no MT5, no server)
+Open `dashboard.html` directly in a browser to explore the strategy on a
+synthetic price feed — same logic, no connection needed.
 
 ## Tests
 ```

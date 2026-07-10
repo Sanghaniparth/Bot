@@ -164,6 +164,11 @@
   .side-b { color: var(--buy); font-weight: 600; }
   .side-s { color: var(--sell); font-weight: 600; }
   .empty { padding: 24px 15px; color: var(--faint); font-size: 0.8rem; text-align: center; }
+  tfoot td {
+    border-top: 2px solid var(--border); font-weight: 700; color: var(--text);
+    padding-top: 9px; padding-bottom: 9px;
+  }
+  tfoot td:first-child { color: var(--accent); text-transform: uppercase; font-size: 0.66rem; letter-spacing: 0.08em; }
 
   .log { font-family: var(--mono); font-size: 0.74rem; padding: 8px 4px; }
   .log .row { display: flex; gap: 10px; padding: 4px 12px; align-items: baseline; }
@@ -274,6 +279,20 @@
     </div>
   </div>
 
+  <div class="card" style="margin-top:16px">
+    <h2>Loop breakdown — profit vs loss <span class="count" id="lb-count">0</span></h2>
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th>Loop</th><th>Net P/L</th><th>Profit side</th><th>Loss side</th>
+          <th>Worst floating</th><th>Positions</th>
+        </tr></thead>
+        <tbody id="lb-body"><tr><td class="empty" colspan="6">No closed loops yet</td></tr></tbody>
+        <tfoot id="lb-foot"></tfoot>
+      </table>
+    </div>
+  </div>
+
   <p class="note">
     <b>Martingale reality check:</b> watch the <b>Worst floating (loop)</b> tile in the Choppy /
     Wild scenarios — the strategy often sits deep in the red (many stacked positions) before a
@@ -355,7 +374,7 @@ function makeFeed(scenario) {
 
 // ---- app state ----
 const $ = id => document.getElementById(id);
-let broker, state, feed, priceHist, levelMarks;
+let broker, state, feed, priceHist, levelMarks, loopLog;
 let running = false, loopsDone = 0, total = 0, worst = 0, maxLoops = 6, targetUsd = 1;
 let raf = null, acc = 0;
 
@@ -382,6 +401,7 @@ function reset() {
   state.startCycle((broker.ask() + broker.bid()) / 2);
   priceHist = [broker.price];
   levelMarks = [];
+  loopLog = [];
   loopsDone = 0; total = 0; worst = 0; acc = 0;
   $("log").innerHTML = "";
   logEvent("c", `Loop 1 — base ${broker.price.toFixed(3)}`);
@@ -407,9 +427,17 @@ function tick() {
   if (fl < worst) worst = fl;
 
   if (fl >= targetUsd) {
+    // capture profit vs loss split BEFORE closing
+    let gp = 0, gl = 0, np = 0;
+    for (const p of broker.positions) {
+      const pnl = broker.posPnl(p);
+      if (pnl >= 0) { gp += pnl; np++; } else { gl += pnl; }
+    }
+    const posCount = broker.positions.length;
     const r = broker.closeAll();
     total += r; loopsDone++;
-    logEvent("c", `CLOSE loop ${loopsDone} · +$${r.toFixed(2)} · total $${total.toFixed(2)} · worst $${worst.toFixed(2)}`);
+    loopLog.push({ loop: loopsDone, net: r, gp: gp, gl: gl, worst: worst, pos: posCount, winners: np });
+    logEvent("c", `CLOSE loop ${loopsDone} · net +$${r.toFixed(2)} · profit $${gp.toFixed(2)} · loss $${gl.toFixed(2)} · worst $${worst.toFixed(2)}`);
     if (loopsDone >= maxLoops) {
       running = false; $("play").textContent = "✓ Done";
       logEvent("c", `Target reached — ${loopsDone} loops, $${total.toFixed(2)}`);
@@ -464,6 +492,37 @@ function render() {
     }).join("");
     body.innerHTML = rows;
   }
+  renderBreakdown();
+}
+
+function renderBreakdown() {
+  $("lb-count").textContent = loopLog.length;
+  const body = $("lb-body"), foot = $("lb-foot");
+  if (!loopLog.length) {
+    body.innerHTML = `<tr><td class="empty" colspan="6">No closed loops yet</td></tr>`;
+    foot.innerHTML = "";
+    return;
+  }
+  body.innerHTML = loopLog.map(L =>
+    `<tr><td>#${L.loop}</td>` +
+    `<td class="${cls(L.net)}">${fmt(L.net)}</td>` +
+    `<td class="pos">${fmt(L.gp)}</td>` +
+    `<td class="${L.gl < -0.0001 ? "neg" : ""}">${fmt(L.gl)}</td>` +
+    `<td class="${cls(L.worst)}">${fmt(L.worst)}</td>` +
+    `<td>${L.winners}/${L.pos}</td></tr>`
+  ).join("");
+
+  const tNet = loopLog.reduce((s, L) => s + L.net, 0);
+  const tGp = loopLog.reduce((s, L) => s + L.gp, 0);
+  const tGl = loopLog.reduce((s, L) => s + L.gl, 0);
+  const tWorst = Math.min(...loopLog.map(L => L.worst));
+  foot.innerHTML =
+    `<tr><td>Total</td>` +
+    `<td class="${cls(tNet)}">${fmt(tNet)}</td>` +
+    `<td class="pos">${fmt(tGp)}</td>` +
+    `<td class="neg">${fmt(tGl)}</td>` +
+    `<td class="neg">${fmt(tWorst)}</td>` +
+    `<td>—</td></tr>`;
 }
 
 let logCount = 0;

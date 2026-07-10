@@ -88,6 +88,34 @@ class Mt5Client:
         positions = mt5.positions_get(symbol=self.c.symbol) or []
         return [p for p in positions if p.magic == self.c.magic]
 
+    def positions_view(self):
+        """Bot positions as plain dicts (no MT5 types leaking to callers)."""
+        out = []
+        for p in self.bot_positions():
+            out.append({
+                "side": "BUY" if p.type == mt5.POSITION_TYPE_BUY else "SELL",
+                "entry": p.price_open,
+                "volume": p.volume,
+                "profit": p.profit,
+            })
+        return out
+
+    def account_summary(self) -> dict:
+        acc = mt5.account_info()
+        if acc is None:
+            raise RuntimeError("account_info unavailable")
+        return {
+            "login": acc.login,
+            "server": acc.server,
+            "balance": acc.balance,
+            "equity": acc.equity,
+            "currency": acc.currency,
+            "is_demo": acc.trade_mode == mt5.ACCOUNT_TRADE_MODE_DEMO,
+        }
+
+    def mid(self) -> float:
+        return (self.ask() + self.bid()) / 2.0
+
     def floating_profit(self) -> float:
         return sum(p.profit for p in self.bot_positions())
 
