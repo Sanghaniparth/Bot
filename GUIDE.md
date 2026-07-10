@@ -53,6 +53,21 @@ Then open `http://127.0.0.1:5000` in your browser.
 > engine (server) running behind it. (If you do open it another way, the page
 > will show a yellow "Backend not running" banner to remind you.)
 
+### Running on Linux / macOS (preview & testing only)
+Live MT5 trading needs Windows, but you can still open the dashboard, explore
+the design, run the tests, and use the offline simulator on Linux/macOS. The
+MetaTrader5 package is skipped automatically on these systems.
+
+```
+python3 -m venv venv           # optional, one time
+source venv/bin/activate        # optional
+pip install -r requirements.txt
+python server.py
+```
+Then open `http://127.0.0.1:5000`. Everything works **except** the **Connect**
+button (it needs Windows + MetaTrader 5). To see the strategy run here, use the
+offline simulator described in "Try it without MT5" below.
+
 ---
 
 ## Using the dashboard
