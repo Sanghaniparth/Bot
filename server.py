@@ -15,6 +15,16 @@ runner = BotRunner()
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+@app.after_request
+def add_cors(resp):
+    # Allow the dashboard to talk to this backend even if it was opened from a
+    # different port (e.g. VS Code Live Server on :5500) or a file:// path.
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    return resp
+
+
 def _form_env(body: dict) -> dict:
     """UI sends env-style keys; coerce all values to strings for load_config."""
     return {k: str(v) for k, v in (body or {}).items()}

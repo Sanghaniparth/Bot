@@ -35,22 +35,49 @@ def load_config(env: dict | None = None) -> Config:
             raise ValueError(f"Missing required env var: {key}")
         return e[key]
 
-    return Config(
-        mt5_login=int(req("MT5_LOGIN")),
+    def num(key, caster, default=None):
+        raw = e.get(key, default) if default is not None else req(key)
+        try:
+            return caster(raw)
+        except (TypeError, ValueError):
+            raise ValueError(f"{key} must be a valid number (got '{raw}')")
+
+    c = Config(
+        mt5_login=num("MT5_LOGIN", int),
         mt5_password=req("MT5_PASSWORD"),
         mt5_server=req("MT5_SERVER"),
         mt5_path=e.get("MT5_PATH", ""),
         symbol=req("SYMBOL"),
-        grid_step=float(req("GRID_STEP")),
-        start_lot=float(req("START_LOT")),
-        lot_multiplier=float(req("LOT_MULTIPLIER")),
-        levels_per_pair=int(req("LEVELS_PER_PAIR")),
-        profit_target_usd=float(req("PROFIT_TARGET_USD")),
-        max_loops=int(req("MAX_LOOPS")),
-        max_drawdown_usd=float(e.get("MAX_DRAWDOWN_USD", "0")),
-        max_grid_pairs=int(e.get("MAX_GRID_PAIRS", "0")),
+        grid_step=num("GRID_STEP", float),
+        start_lot=num("START_LOT", float),
+        lot_multiplier=num("LOT_MULTIPLIER", float),
+        levels_per_pair=num("LEVELS_PER_PAIR", int),
+        profit_target_usd=num("PROFIT_TARGET_USD", float),
+        max_loops=num("MAX_LOOPS", int),
+        max_drawdown_usd=num("MAX_DRAWDOWN_USD", float, "0"),
+        max_grid_pairs=num("MAX_GRID_PAIRS", int, "0"),
         enforce_demo=_bool(e.get("ENFORCE_DEMO", "true")),
-        poll_seconds=float(e.get("POLL_SECONDS", "0.5")),
-        magic=int(e.get("MAGIC", "990011")),
-        deviation=int(e.get("DEVIATION", "20")),
+        poll_seconds=num("POLL_SECONDS", float, "0.5"),
+        magic=num("MAGIC", int, "990011"),
+        deviation=num("DEVIATION", int, "20"),
     )
+    _validate(c)
+    return c
+
+
+def _validate(c: Config) -> None:
+    checks = [
+        (c.grid_step > 0, "Grid step must be greater than 0"),
+        (c.start_lot > 0, "Start lot must be greater than 0"),
+        (c.lot_multiplier >= 1, "Multiplier must be at least 1"),
+        (c.levels_per_pair >= 1, "Levels per pair must be at least 1"),
+        (c.profit_target_usd > 0, "Target $ must be greater than 0"),
+        (c.max_loops >= 1, "Max loops must be at least 1"),
+        (c.max_drawdown_usd >= 0, "Max drawdown $ cannot be negative"),
+        (c.max_grid_pairs >= 0, "Max pairs cannot be negative"),
+        (c.poll_seconds > 0, "Poll seconds must be greater than 0"),
+        (c.deviation >= 0, "Deviation cannot be negative"),
+    ]
+    bad = [msg for ok, msg in checks if not ok]
+    if bad:
+        raise ValueError("; ".join(bad))
