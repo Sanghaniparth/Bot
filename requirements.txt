@@ -1,4 +1,7 @@
-MetaTrader5==5.0.45
-python-dotenv==1.0.1
-flask==3.0.3
-pytest==8.2.0
+# MetaTrader5 exists ONLY on Windows. The marker makes pip skip it on
+# Linux/macOS so you can still install the rest and run tests, the simulator,
+# and the dashboard. Live MT5 trading requires Windows.
+MetaTrader5>=5.0.45 ; sys_platform == "win32"
+flask>=3.0
+python-dotenv>=1.0
+pytest>=8.0
