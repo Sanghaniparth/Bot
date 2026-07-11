@@ -1,4 +1,4 @@
-@echo off
+echo off
 title Grid Hedge Bot
 cd /d "%~dp0"
 
