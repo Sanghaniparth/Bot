@@ -172,3 +172,13 @@ so you can watch loops complete safely.
 | `config.py` | Reads and checks settings |
 | `bot.py` | Command-line version (uses `.env`) |
 | `GUIDE.md` | This guide |
+
+
+
+
+Name     : Name     : 
+Type     : Forex Hedged EUR
+Server   : MetaQuotes-Demo
+Login    : 5052901755
+Password : Sf-tY2Zf
+Investor : _0OsNbZa
