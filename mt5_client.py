@@ -27,11 +27,21 @@ class Mt5Client:
         self._info = None
 
     def connect(self) -> None:
-        ok = mt5.initialize(path=self.c.mt5_path) if self.c.mt5_path else mt5.initialize()
+        # Pass the account details to ``initialize`` itself.  When a terminal
+        # is started/attached without them it can reject the IPC connection
+        # before the later ``mt5.login`` call is ever reached (error -6,
+        # "Terminal: Authorization failed").
+        init_args = {
+            "login": self.c.mt5_login,
+            "password": self.c.mt5_password,
+            "server": self.c.mt5_server,
+        }
+        if self.c.mt5_path:
+            init_args["path"] = self.c.mt5_path
+
+        ok = mt5.initialize(**init_args)
         if not ok:
             raise RuntimeError(f"MT5 initialize failed: {mt5.last_error()}")
-        if not mt5.login(self.c.mt5_login, password=self.c.mt5_password, server=self.c.mt5_server):
-            raise RuntimeError(f"MT5 login failed: {mt5.last_error()}")
         acc = mt5.account_info()
         if acc is None:
             raise RuntimeError("MT5 account_info unavailable")
